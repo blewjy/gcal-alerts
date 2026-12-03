@@ -256,11 +256,27 @@ internal/notify     terminal-notifier driver with osascript fallback
 internal/service    LaunchAgent plist rendering + launchctl management
 ```
 
-Releases are cut by tagging (`git tag v0.2.0 && git push --tags`): the
-`release` workflow runs the tests, builds a universal binary with GoReleaser,
-attaches it to the GitHub release and updates the Homebrew formula in
-[`blewjy/homebrew-tap`](https://github.com/blewjy/homebrew-tap) when a
-`TAP_GITHUB_TOKEN` secret is configured.
+Releases are cut by tagging:
+
+```bash
+git tag -a v0.2.0 -m "gcal-alerts v0.2.0" && git push origin v0.2.0
+```
+
+The `release` workflow runs the tests, builds a universal (arm64 + amd64) binary
+with GoReleaser, and attaches it plus `checksums.txt` to the GitHub release.
+
+Publishing the Homebrew formula is skipped unless a `TAP_GITHUB_TOKEN` secret
+(fine-grained PAT, `contents: write` on `blewjy/homebrew-tap`) exists. Until then
+the formula is updated by hand:
+
+```bash
+goreleaser release --clean            # or let CI do it
+sha256=$(awk '/darwin_all/{print $1}' dist/checksums.txt)
+# edit Formula/gcal-alerts.rb in blewjy/homebrew-tap: version, url, sha256
+```
+
+If the macOS runner queue is long, the same release can be published locally:
+`GITHUB_TOKEN=$(gh auth token) goreleaser release --clean`.
 
 ---
 
