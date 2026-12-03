@@ -5,6 +5,7 @@ they start, and again at the start time. Click the notification to jump straight
 into the Meet / Zoom / Teams / Webex call.
 
 ```bash
+brew trust --formula blewjy/tap/gcal-alerts   # Homebrew asks once per tap
 brew install blewjy/tap/gcal-alerts
 gcal-alerts auth login      # opens Google's consent screen in your browser
 gcal-alerts test-notify     # verify notifications work
@@ -36,8 +37,14 @@ Fri Jan 2 11:30 AM   in 2h 12m     1:1 with Sam        https://zoom.us/j/1234567
 ## Install
 
 ```bash
+brew trust --formula blewjy/tap/gcal-alerts
 brew install blewjy/tap/gcal-alerts
 ```
+
+> Homebrew only trusts formulae from taps you have explicitly approved. Run
+> `brew trust --formula blewjy/tap/gcal-alerts` (or `brew trust blewjy/tap`) once;
+> the formula is a plain binary install, verifiable against the release
+> `checksums.txt`.
 
 Homebrew also installs [`terminal-notifier`](https://github.com/julienxx/terminal-notifier),
 which delivers the notifications (click-to-open + sound).
