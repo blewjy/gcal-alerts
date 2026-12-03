@@ -1,0 +1,8 @@
+# Build artifacts
+/bin/
+
+# Local tooling
+.DS_Store
+*.test
+*.out
+coverage.html

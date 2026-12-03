@@ -1,0 +1,86 @@
+version: 2
+
+project_name: gcal-alerts
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: gcal-alerts
+    main: ./cmd/gcal-alerts
+    binary: gcal-alerts
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - darwin
+    goarch:
+      - arm64
+      - amd64
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w
+      - -X main.version={{ .Version }}
+
+# Ship one universal binary so the Homebrew formula needs a single URL.
+universal_binaries:
+  - id: gcal-alerts
+    replace: true
+
+archives:
+  - id: default
+    formats:
+      - tar.gz
+    name_template: >-
+      {{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}
+    files:
+      - README.md
+      - LICENSE
+
+checksum:
+  name_template: checksums.txt
+
+snapshot:
+  version_template: '{{ incpatch .Version }}-next'
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - '^docs:'
+      - '^test:'
+      - '^chore:'
+      - '^ci:'
+
+# Publishes Formula/gcal-alerts.rb to blewjy/homebrew-tap.
+# Requires a TAP_GITHUB_TOKEN secret with repo scope; with skip_upload: auto the
+# release still succeeds without it (the formula is generated into dist/ only).
+brews:
+  - name: gcal-alerts
+    repository:
+      owner: blewjy
+      name: homebrew-tap
+      token: '{{ .Env.TAP_GITHUB_TOKEN }}'
+    directory: Formula
+    skip_upload: auto
+    homepage: https://github.com/blewjy/gcal-alerts
+    description: Native macOS notifications for Google Calendar meetings
+    license: MIT
+    dependencies:
+      - name: terminal-notifier
+    install: |
+      bin.install "gcal-alerts"
+    test: |
+      system "#{bin}/gcal-alerts", "version"
+
+release:
+  footer: |
+    ---
+    **Install:**
+
+    ```bash
+    brew install blewjy/tap/gcal-alerts
+    ```
+
+    Then `gcal-alerts auth login && gcal-alerts service install`.

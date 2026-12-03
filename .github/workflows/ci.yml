@@ -1,0 +1,38 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    # gcal-alerts is macOS-only: tests exercise launchd plists, plutil and
+    # /usr/bin/osascript, so a Linux runner would not be representative.
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: go vet
+        run: go vet ./...
+
+      - name: gofmt
+        run: |
+          files="$(gofmt -l .)"
+          if [ -n "$files" ]; then
+            echo "gofmt needed on:"; echo "$files"; exit 1
+          fi
+
+      - name: test
+        run: go test -race ./...
+
+      - name: build
+        run: make build
