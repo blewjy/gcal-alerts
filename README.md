@@ -349,6 +349,26 @@ Calendly, …) work because an admin allowed them. Two ways past it:
 
 Personal `@gmail.com` accounts have no such restriction.
 
+**The secret iCal address is missing from Calendar settings, and an internal
+client is not possible either** — some orgs disable both external sharing and
+project creation. There is one path that needs no admin action: if your manager
+or org allows sharing a calendar *with a specific person*, share the work
+calendar with your personal `@gmail.com` account (Calendar → Settings →
+*Share with specific people* → *See all event details*), then run `gcal-alerts`
+on that personal account and point it at the work calendar:
+
+```json
+{ "calendar_id": "you@company.com" }
+```
+
+`calendar_id` accepts any calendar ID the authenticated account can read, not
+just `primary`; verify with `gcal-alerts upcoming`. This also works on a company
+laptop signed into the personal Google account, since the `admin_policy_enforced`
+policy applies to the work account, not the machine.
+
+If sharing outside the org is also blocked, only sanctioned apps (the Google
+Calendar app) can read that calendar.
+
 **Duplicate notifications** — only one process may run. Stop any foreground
 `gcal-alerts run` before installing the service.
 
