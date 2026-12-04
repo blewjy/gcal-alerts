@@ -318,6 +318,37 @@ client (see above).
 **Reminders stopped after ~7 days** — the OAuth consent screen is in *Testing*;
 publish it to *In Production* (or use the bundled client).
 
+**"Access blocked … Error 400: admin_policy_enforced" on a work / Google Workspace account**
+Your organisation blocks *unconfigured third-party OAuth apps* that request
+sensitive scopes, and `calendar.readonly` is sensitive. This is an admin policy
+about the app, not about this tool or your calendar: verified apps (Zoom,
+Calendly, …) work because an admin allowed them. Two ways past it:
+
+1. **Use an internal OAuth client from your own organisation** (self-service, no
+   ticket). In a Google Cloud project that belongs to your org: enable the Google
+   Calendar API, then create an OAuth consent screen with **User type:
+   *Internal*** — internal apps skip verification and are trusted inside the org —
+   and an OAuth client ID of type **Desktop app**. Then:
+
+   ```bash
+   gcal-alerts auth login --credentials ~/Downloads/client_secret_*.json
+   ```
+
+   `gcal-alerts auth status` will report `OAuth client: custom`.
+
+2. **Ask IT to trust the bundled client.** Send them:
+
+   > Please allowlist OAuth client ID
+   > `40943372970-ruedc55g8j4h5e2djgiq2ck5scn85fsl.apps.googleusercontent.com`
+   > (app: gcal-alerts; scope: `https://www.googleapis.com/auth/calendar.readonly`,
+   > read-only calendar access) in Admin console → Security → Access and data
+   > control → API controls → App access control → Configure new app →
+   > **Trusted**.
+
+   No rebuild is needed — trust is granted to the client ID.
+
+Personal `@gmail.com` accounts have no such restriction.
+
 **Duplicate notifications** — only one process may run. Stop any foreground
 `gcal-alerts run` before installing the service.
 
