@@ -24,7 +24,7 @@ install: build
 	@mkdir -p $(PREFIX)/bin
 	install -m 0755 $(BIN) $(PREFIX)/bin/$(BINARY)
 	@echo "installed $(PREFIX)/bin/$(BINARY)"
-	@echo "next: $(BINARY) auth login --credentials /path/to/credentials.json"
+	@echo "next: $(BINARY) auth login && $(BINARY) service install"
 
 ## uninstall: remove the installed binary
 uninstall:
