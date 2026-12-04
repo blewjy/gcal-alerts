@@ -13,6 +13,7 @@ import (
 	"log"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -43,12 +44,23 @@ func ExecRunner(ctx context.Context, name string, args ...string) ([]byte, error
 	return cmd.CombinedOutput()
 }
 
-// terminalNotifierCandidates are the locations searched when PATH does not
-// contain terminal-notifier. launchd jobs get a minimal PATH, so the Homebrew
-// prefixes are checked explicitly.
-var terminalNotifierCandidates = []string{
-	"/opt/homebrew/bin/terminal-notifier",
-	"/usr/local/bin/terminal-notifier",
+// terminalNotifierCandidates returns well-known install locations, used when
+// PATH does not contain terminal-notifier.
+//
+// Two cases matter: launchd runs the agent with a minimal PATH (so the Homebrew
+// prefixes are checked explicitly), and install.sh can drop a Homebrew-free copy
+// under ~/.local/opt when brew is unavailable.
+func terminalNotifierCandidates() []string {
+	candidates := []string{
+		"/opt/homebrew/bin/terminal-notifier",
+		"/usr/local/bin/terminal-notifier",
+	}
+	if home, err := os.UserHomeDir(); err == nil {
+		candidates = append(candidates,
+			filepath.Join(home, ".local", "opt", "terminal-notifier",
+				"terminal-notifier.app", "Contents", "MacOS", "terminal-notifier"))
+	}
+	return candidates
 }
 
 // OsascriptPath is the absolute path to the AppleScript interpreter.
@@ -80,12 +92,17 @@ type TerminalNotifier struct {
 
 // FindTerminalNotifier resolves the terminal-notifier binary path.
 //
-// Order: explicit override, PATH lookup, then the well-known Homebrew prefixes.
+// Order: PATH lookup, then the well-known install locations.
 func FindTerminalNotifier() (string, bool) {
-	if p, err := exec.LookPath("terminal-notifier"); err == nil && p != "" {
+	return findTerminalNotifier(exec.LookPath, terminalNotifierCandidates())
+}
+
+// findTerminalNotifier is the testable core of FindTerminalNotifier.
+func findTerminalNotifier(lookPath func(string) (string, error), candidates []string) (string, bool) {
+	if p, err := lookPath("terminal-notifier"); err == nil && p != "" {
 		return p, true
 	}
-	for _, candidate := range terminalNotifierCandidates {
+	for _, candidate := range candidates {
 		info, err := os.Stat(candidate)
 		if err != nil || info.IsDir() {
 			continue

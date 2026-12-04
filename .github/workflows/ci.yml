@@ -34,5 +34,13 @@ jobs:
       - name: test
         run: go test -race ./...
 
+      - name: installer syntax
+        run: bash -n install.sh
+
+      - name: installer smoke test (help + uninstall)
+        run: |
+          ./install.sh --help >/dev/null
+          ./install.sh --prefix "$RUNNER_TEMP/gcal" --uninstall
+
       - name: build
         run: make build

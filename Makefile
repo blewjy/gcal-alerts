@@ -9,7 +9,7 @@ LDFLAGS     := -s -w -X main.version=$(VERSION)
 GOFLAGS     ?=
 PREFIX      ?= /usr/local
 
-.PHONY: all build install uninstall test test-verbose lint fmt vet clean tidy notice run help
+.PHONY: all build install uninstall test test-verbose lint fmt vet sh-check clean tidy notice run help
 
 all: build
 
@@ -38,8 +38,8 @@ test:
 test-verbose:
 	go test -v -race ./...
 
-## lint: vet + gofmt check (and golangci-lint when installed)
-lint: vet
+## lint: vet + gofmt + shell syntax check (and golangci-lint when installed)
+lint: vet sh-check
 	@files="$$(gofmt -l . | grep -v '^vendor/' || true)"; \
 	if [ -n "$$files" ]; then \
 		echo "gofmt needs to run on:"; echo "$$files"; exit 1; \
@@ -54,6 +54,10 @@ lint: vet
 ## vet: run go vet
 vet:
 	go vet ./...
+
+## sh-check: syntax-check install.sh
+sh-check:
+	@bash -n install.sh && echo "install.sh: syntax ok"
 
 ## fmt: format the tree
 fmt:

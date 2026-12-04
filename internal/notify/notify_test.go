@@ -452,3 +452,84 @@ func TestTerminalNotifierArgsDoesNotMutateInput(t *testing.T) {
 		t.Fatal("Args must not mutate the caller's Notification")
 	}
 }
+
+// install.sh can place a Homebrew-free terminal-notifier under ~/.local/opt;
+// it must be discoverable even though it is not on PATH.
+func TestFindTerminalNotifierFindsUserLocalBundle(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+
+	bundle := filepath.Join(home, ".local", "opt", "terminal-notifier",
+		"terminal-notifier.app", "Contents", "MacOS", "terminal-notifier")
+	if err := os.MkdirAll(filepath.Dir(bundle), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(bundle, []byte("#!/bin/sh\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	// Homebrew's copy may also exist on the machine running this test, so search
+	// only the candidates that live under the temp HOME.
+	var candidates []string
+	for _, c := range terminalNotifierCandidates() {
+		if strings.HasPrefix(c, home) {
+			candidates = append(candidates, c)
+		}
+	}
+	if len(candidates) == 0 {
+		t.Fatalf("no user-local candidate in %v", terminalNotifierCandidates())
+	}
+
+	notFound := func(string) (string, error) { return "", errors.New("not on PATH") }
+	got, ok := findTerminalNotifier(notFound, candidates)
+	if !ok {
+		t.Fatalf("expected the ~/.local/opt bundle to be found in %v", candidates)
+	}
+	if got != bundle {
+		t.Fatalf("found %q, want %q", got, bundle)
+	}
+}
+
+func TestFindTerminalNotifierPrefersPATH(t *testing.T) {
+	lookPath := func(string) (string, error) { return "/from/path/terminal-notifier", nil }
+	got, ok := findTerminalNotifier(lookPath, []string{"/fallback/terminal-notifier"})
+	if !ok || got != "/from/path/terminal-notifier" {
+		t.Fatalf("got %q ok=%v, want the PATH hit", got, ok)
+	}
+}
+
+func TestFindTerminalNotifierSkipsNonExecutable(t *testing.T) {
+	dir := t.TempDir()
+	plain := filepath.Join(dir, "terminal-notifier")
+	if err := os.WriteFile(plain, []byte("not executable"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	dirPath := filepath.Join(dir, "dir")
+	if err := os.MkdirAll(dirPath, 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	notFound := func(string) (string, error) { return "", errors.New("not on PATH") }
+	if got, ok := findTerminalNotifier(notFound, []string{plain, dirPath}); ok {
+		t.Fatalf("found %q, want nothing (non-executable file and a directory)", got)
+	}
+}
+
+func TestTerminalNotifierCandidatesIncludesUserLocal(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+
+	candidates := terminalNotifierCandidates()
+	if len(candidates) < 3 {
+		t.Fatalf("candidates = %v", candidates)
+	}
+	found := false
+	for _, c := range candidates {
+		if strings.HasPrefix(c, filepath.Join(home, ".local", "opt", "terminal-notifier")) {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("no user-local candidate in %v", candidates)
+	}
+}

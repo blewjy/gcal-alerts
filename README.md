@@ -5,14 +5,16 @@ they start, and again at the start time. Click the notification to jump straight
 into the Meet / Zoom / Teams / Webex call.
 
 ```bash
-brew trust --formula blewjy/tap/gcal-alerts   # Homebrew asks once per tap
-brew install blewjy/tap/gcal-alerts
+curl -fsSL https://raw.githubusercontent.com/blewjy/gcal-alerts/main/install.sh | bash
 gcal-alerts auth login      # opens Google's consent screen in your browser
 gcal-alerts test-notify     # verify notifications work
 gcal-alerts service install # start the background agent
 ```
 
-That's it — no Google Cloud project, no `credentials.json`, no config file.
+That's it — no Google Cloud project, no `credentials.json`, no config file, and
+no Homebrew. The installer verifies the download against the release checksums,
+puts the binary in `~/.local/bin`, and sets up `terminal-notifier` if it is
+missing.
 
 - Read-only (`calendar.readonly`) — it can never modify your calendar.
 - Runs as a lightweight background `LaunchAgent`; no menu bar app, no Electron.
@@ -37,26 +39,37 @@ Fri Jan 2 11:30 AM   in 2h 12m     1:1 with Sam        https://zoom.us/j/1234567
 ## Install
 
 ```bash
-brew trust --formula blewjy/tap/gcal-alerts
-brew install blewjy/tap/gcal-alerts
+curl -fsSL https://raw.githubusercontent.com/blewjy/gcal-alerts/main/install.sh | bash
 ```
 
-> Homebrew only trusts formulae from taps you have explicitly approved. Run
-> `brew trust --formula blewjy/tap/gcal-alerts` (or `brew trust blewjy/tap`) once;
-> the formula is a plain binary install, verifiable against the release
-> `checksums.txt`.
+The script is a plain shell file — [read it first](install.sh) if you prefer. It:
 
-Homebrew also installs [`terminal-notifier`](https://github.com/julienxx/terminal-notifier),
-which delivers the notifications (click-to-open + sound).
+1. resolves the latest release (pin one with `--version v0.1.0`),
+2. downloads the universal macOS binary and **verifies its SHA-256** against the
+   release's `checksums.txt`,
+3. installs it to `~/.local/bin/gcal-alerts` (override with `--prefix /usr/local`),
+4. installs `terminal-notifier` if it is missing — via Homebrew when available,
+   otherwise straight from its GitHub release into `~/.local/opt`,
+5. prints the exact next commands.
+
+```bash
+install.sh --version v0.1.0        # pin a release
+install.sh --prefix /usr/local     # install elsewhere (may need sudo)
+install.sh --no-terminal-notifier  # notifications only via osascript
+install.sh --uninstall             # remove the binary + LaunchAgent (keeps config)
+```
+
+To upgrade, re-run the installer (or `gcal-alerts ...` stays as-is and you run
+`curl ... | bash` again). **After upgrading, re-run
+`gcal-alerts service uninstall && gcal-alerts service install`** — the plist pins
+the absolute binary path.
 
 Other options:
 
 ```bash
 go install github.com/blewjy/gcal-alerts/cmd/gcal-alerts@latest   # needs Go 1.26+
-brew install terminal-notifier                                    # ...and this
+git clone https://github.com/blewjy/gcal-alerts && cd gcal-alerts && make build && make install
 ```
-
-or build from source: `make build && sudo make install`.
 
 ---
 
@@ -76,6 +89,17 @@ gcal-alerts test-notify     # you should get a notification with a sound
 gcal-alerts upcoming        # what's coming up in the next 24h
 gcal-alerts service install # run it in the background from now on
 ```
+
+### About the notification backend
+
+| Backend | Click to join | Grouping (replace old banner) | Where it comes from |
+|---|---|---|---|
+| `terminal-notifier` | yes | yes | the installer (Homebrew or the project's own release zip) |
+| `/usr/bin/osascript` | no | no | built into macOS, used automatically as a fallback |
+
+`gcal-alerts` falls back to `osascript` whenever `terminal-notifier` is missing or
+fails, so you always get *a* notification — you just lose click-to-open. Check
+which one is in use with `gcal-alerts test-notify`.
 
 ### Set the notification style to **Persistent**
 
@@ -160,9 +184,9 @@ Logs go to `~/Library/Logs/gcal-alerts.log`.
 
 Run it in the foreground for debugging with `gcal-alerts run` (Ctrl-C to stop).
 
-> **After upgrading the binary** (e.g. `brew upgrade gcal-alerts`), re-run
-> `gcal-alerts service uninstall && gcal-alerts service install` — the plist pins
-> the absolute path of the binary it starts.
+> The plist stores the absolute path of the binary, so re-run
+> `gcal-alerts service uninstall && gcal-alerts service install` after moving or
+> upgrading it (e.g. after re-running the installer).
 
 ---
 
@@ -263,19 +287,9 @@ git tag -a v0.2.0 -m "gcal-alerts v0.2.0" && git push origin v0.2.0
 ```
 
 The `release` workflow runs the tests, builds a universal (arm64 + amd64) binary
-with GoReleaser, and attaches it plus `checksums.txt` to the GitHub release.
-
-Publishing the Homebrew formula is skipped unless a `TAP_GITHUB_TOKEN` secret
-(fine-grained PAT, `contents: write` on `blewjy/homebrew-tap`) exists. Until then
-the formula is updated by hand:
-
-```bash
-goreleaser release --clean            # or let CI do it
-sha256=$(awk '/darwin_all/{print $1}' dist/checksums.txt)
-# edit Formula/gcal-alerts.rb in blewjy/homebrew-tap: version, url, sha256
-```
-
-If the macOS runner queue is long, the same release can be published locally:
+with GoReleaser, and attaches it plus `checksums.txt` to the GitHub release —
+which is exactly what `install.sh` consumes. If the macOS runner queue is long,
+the same release can be published locally:
 `GITHUB_TOKEN=$(gh auth token) goreleaser release --clean`.
 
 ---
@@ -288,8 +302,8 @@ gcal-alerts service status
 gcal-alerts service logs
 gcal-alerts test-notify
 ```
-Check System Settings → Notifications → `terminal-notifier` is allowed and set to
-**Persistent**.
+Check System Settings → Notifications → `terminal-notifier` (or `osascript` /
+`Script Editor` when the fallback is in use) is allowed and set to **Persistent**.
 
 **Notification appears but disappears** — alert style is `Temporary`/`Banners`; set
 it to `Persistent`/`Alerts`.

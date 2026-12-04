@@ -53,40 +53,13 @@ changelog:
       - '^chore:'
       - '^ci:'
 
-# Publishes Formula/gcal-alerts.rb to blewjy/homebrew-tap.
-#
-# The release workflow must not fail just because no cross-repo token exists, so
-# uploads are skipped by default: the formula is still generated into
-# dist/homebrew/Formula/ and can be copied over manually (see CONTRIBUTING-style
-# note in the README). To automate it, add a fine-grained PAT with
-# contents:write on blewjy/homebrew-tap as the TAP_GITHUB_TOKEN secret and flip
-# skip_upload to false.
-brews:
-  - name: gcal-alerts
-    repository:
-      owner: blewjy
-      name: homebrew-tap
-      token: '{{ .Env.TAP_GITHUB_TOKEN }}'
-    directory: Formula
-    skip_upload: true
-    homepage: https://github.com/blewjy/gcal-alerts
-    description: Native macOS notifications for Google Calendar meetings
-    license: MIT
-    dependencies:
-      - name: terminal-notifier
-    install: |
-      bin.install "gcal-alerts"
-    test: |
-      system "#{bin}/gcal-alerts", "version"
-
 release:
   footer: |
     ---
     **Install:**
 
     ```bash
-    brew trust --formula blewjy/tap/gcal-alerts
-    brew install blewjy/tap/gcal-alerts
+    curl -fsSL https://raw.githubusercontent.com/blewjy/gcal-alerts/main/install.sh | bash
     ```
 
     Then `gcal-alerts auth login && gcal-alerts service install`.
